@@ -67,6 +67,10 @@ export const SANTORAL = {
 
   '05-01': [['m', 'B', 'San José Obrero']],
   '05-02': [['M', 'B', 'San Atanasio, obispo y doctor de la Iglesia']],
+  // Calendario Litúrgico Propio de Colombia (CEC 2023, confirmado por la Santa Sede, Prot. N. 190/23):
+  // la Exaltación de la Santa Cruz es fiesta el 3 de mayo y por eso los santos Felipe y Santiago pasan al 4 de mayo.
+  // El 14 de septiembre es feria en Colombia (Ordo 2025-2026 de la CEC y Evangelio del día de la CEC).
+  '05-03': [['F', 'R', 'Exaltación de la Santa Cruz']],
   '05-04': [['F', 'R', 'Santos Felipe y Santiago, apóstoles']],
   '05-10': [['m', 'B', 'San Juan de Ávila, presbítero y doctor de la Iglesia']],
   '05-12': [['m', 'R', 'Santos Nereo y Aquileo, mártires'], ['m', 'R', 'San Pancracio, mártir']],
@@ -154,7 +158,7 @@ export const SANTORAL = {
   '09-09': [['M', 'B', 'San Pedro Claver, presbítero']],
   '09-12': [['m', 'B', 'Santísimo Nombre de María']],
   '09-13': [['M', 'B', 'San Juan Crisóstomo, obispo y doctor de la Iglesia']],
-  '09-14': [['FS', 'R', 'Exaltación de la Santa Cruz']],
+  // '09-14': en Colombia la Exaltación de la Santa Cruz no se celebra este día sino el 3 de mayo (ver '05-03')
   '09-15': [['M', 'B', 'Bienaventurada Virgen María de los Dolores']],
   '09-16': [['M', 'R', 'Santos Cornelio, papa, y Cipriano, obispo, mártires']],
   '09-17': [['m', 'B', 'San Roberto Belarmino, obispo y doctor de la Iglesia'], ['m', 'B', 'Santa Hildegarda de Bingen, virgen y doctora de la Iglesia']],

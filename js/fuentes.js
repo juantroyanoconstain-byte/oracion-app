@@ -17,8 +17,8 @@ export const SELLOS = {
 export const FUENTES = [
   {
     titulo: 'Calendario litúrgico de Colombia', sello: 'calculado',
-    detalle: 'Se calcula en el teléfono con las Normas universales sobre el año litúrgico y el calendario (tabla de precedencia), el Calendario Romano General y el Calendario Litúrgico Propio de Colombia (CEC, 2023). Incluye la memoria libre de san Juan Enrique Newman (9 de octubre), inscrita por decreto del Dicasterio para el Culto Divino del 9 de noviembre de 2025. Se cotejó día por día con el Ordo 2025-2026: coinciden la semana y el salterio de los 364 días, la celebración en 363, el grado en 362 y el color en 361. Las 3 diferencias (11 de abril, 3 de mayo y 14 de septiembre de 2026) parecen erratas del Ordo o de su transcripción; conviene revisarlas en el Ordo impreso. Días de precepto: los domingos, el 25 de diciembre y el 1 de enero, como los marca el Ordo; si importas el Ordo del año, manda el Ordo.',
-    enlaces: [['Ordo Colombiano (CEC)', ENLACES.ordoInfo]],
+    detalle: 'Se calcula en el teléfono con las Normas universales sobre el año litúrgico y el calendario (tabla de precedencia), el Calendario Romano General y el Calendario Litúrgico Propio de Colombia (CEC, 2023). En Colombia la Exaltación de la Santa Cruz es fiesta el 3 de mayo, por eso los santos Felipe y Santiago pasan al 4 de mayo, y el 14 de septiembre es feria (Calendario Propio de Colombia confirmado por la Santa Sede, Prot. N. 190/23; Ordo y Evangelio del día de la CEC). Incluye la memoria libre de san Juan Enrique Newman (9 de octubre), inscrita por decreto del Dicasterio para el Culto Divino del 9 de noviembre de 2025. Se cotejó día por día con el Ordo 2025-2026: coinciden la semana, el salterio y la celebración de los 364 días; solo difieren dos encabezados del Ordo (11 de abril: «Rojo [sic]» en la octava de Pascua; 3 de mayo: «Fiesta · Rojo» en un domingo de Pascua cuya Misa y Oficio son del domingo). Días de precepto: todos los domingos, el 1 de enero, el 8 y el 25 de diciembre; la Misa de la tarde anterior también cumple el precepto (CEC, Instrucción pastoral de 1983, n. 3.1, aprobada por la Santa Sede; CIC c. 1246 y 1248).',
+    enlaces: [['Ordo Colombiano (CEC)', ENLACES.ordoInfo], ['Calendario Propio de Colombia (CEC, 2023)', ENLACES.calendarioPropio], ['Días de precepto (CEC, 1983)', ENLACES.preceptoCEC]],
   },
   {
     titulo: 'Citas de las lecturas de la Misa (2026-2027)', sello: 'leccionario',
@@ -27,8 +27,8 @@ export const FUENTES = [
   },
   {
     titulo: 'Sagrada Biblia', sello: 'cee',
-    detalle: 'Las citas abren la Sagrada Biblia, versión oficial de la Conferencia Episcopal Española, en su sitio web. Es la traducción que usa el Leccionario en Colombia. La app no guarda el texto bíblico. Si la Conferencia Episcopal da permiso, se podrá guardar en el teléfono para leer sin conexión. Mientras tanto, sin conexión puedes leer las citas en tu Biblia impresa.',
-    enlaces: [['Biblia de la CEE', ENLACES.bibliaCEE]],
+    detalle: 'Las citas abren la Sagrada Biblia, versión oficial de la Conferencia Episcopal Española, en su sitio web. Los Leccionarios de la Misa en Colombia toman su texto bíblico de esta traducción, adaptada al uso colombiano («ustedes» en lugar de «vosotros» y algunas palabras): los obispos de Colombia aprobaron la adaptación en 2013 y la Santa Sede la confirmó en 2015. Por eso lo que se proclama en Misa puede variar un poco en esas formas y en los estribillos de los salmos. La app no guarda el texto bíblico. Si la Conferencia Episcopal da permiso, se podrá guardar en el teléfono para leer sin conexión. Mientras tanto, sin conexión puedes leer las citas en tu Biblia impresa.',
+    enlaces: [['Biblia de la CEE', ENLACES.bibliaCEE], ['El texto bíblico de los Leccionarios en Colombia (CEC)', ENLACES.leccionarioCEC]],
   },
   {
     titulo: 'El Catecismo de cada domingo', sello: 'santaSede',

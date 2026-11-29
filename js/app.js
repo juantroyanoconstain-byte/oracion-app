@@ -20,9 +20,10 @@ const fmtCorta = f => new Intl.DateTimeFormat('es-CO', { weekday: 'short', day: 
 const fmtMes = ym => mayus(new Intl.DateTimeFormat('es-CO', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(desdeISO(ym + '-01')))
 const ROMANO = n => ['', 'I', 'II', 'III', 'IV'][n] || String(n)
 const CLASE_COLOR = { Blanco: 'B', Rojo: 'R', Morado: 'M', Verde: 'V', Rosado: 'P' }
-// Días de precepto en Colombia además de los domingos, según las marcas del Ordo de la CEC (2025-2026).
-// Si importas el Ordo del año, manda lo que diga el Ordo.
-const PRECEPTO = new Set(['12-25', '01-01'])
+// Días de precepto en Colombia además de todos los domingos: 1 de enero, 8 y 25 de diciembre
+// (CEC, Instrucción pastoral de 1983, n. 3.1, aprobada por la Santa Sede; CIC c. 1246 §2).
+const PRECEPTO = new Set(['01-01', '12-08', '12-25'])
+const esPrecepto = f => new Date(desdeISO(f)).getUTCDay() === 0 || PRECEPTO.has(f.slice(5))
 
 // ---------- Estado ----------
 const estado = {
@@ -190,7 +191,8 @@ async function vistaDia(f, esHoy) {
     <p class="banda-meta">${esc(partesMeta.join(' · '))}</p>
     ${c.opciones.length ? `<p class="banda-meta">Memoria libre: ${esc(c.opciones.map(x => x.nombre).join('; '))}</p>` : ''}
     ${c.conmemoraciones.length ? `<p class="banda-meta">Conmemoración: ${esc(c.conmemoraciones.join('; '))}</p>` : ''}
-    ${(principal && principal.precepto) || c.esDomingo || PRECEPTO.has(f.slice(5)) ? '<p class="banda-meta"><strong>Día de precepto</strong></p>' : ''}
+    ${esPrecepto(f) ? '<p class="banda-meta"><strong>Día de precepto</strong></p>' : ''}
+    ${!esPrecepto(f) && esPrecepto(masDias(f, 1)) ? '<p class="banda-meta">La Misa de esta tarde ya cumple el precepto de mañana (CIC c. 1248 §1).</p>' : ''}
     <div class="banda-sellos">${principal ? sello('ordo', String(o.meta.anioLiturgico)) : sello('calculado', 'verifica con el Ordo')}</div>
   </header>
   <nav class="navdia" aria-label="Cambiar de día">

@@ -258,7 +258,8 @@ for d in DIAS:
     elif cl['tipo'] == 'celebracion':
         nombre = cl['id']
         if re.search(r'Trinidad|Cuerpo y la Sangre|Sagrado Corazón|Rey del Universo', nombre): misas = de_temporal(f)
-        elif 'Felipe y Santiago' in nombre: misas = de_santoral('05-03')
+        elif 'Felipe y Santiago' in nombre: misas = de_santoral('05-03')   # en Colombia, el 4 de mayo
+        elif 'Exaltación de la Santa Cruz' in nombre: misas = de_santoral('09-14')   # en Colombia, el 3 de mayo
         elif 'Guadalupe' in nombre:
             misas = de_santoral('12-12', incluir_usa=True)
             nota = 'Lecturas del propio de América. En Colombia, verifícalas en el Ordo.'
@@ -290,6 +291,12 @@ for d in DIAS:
                     p['n'] = 'Si se celebra la memoria: lecturas propias'
                     p['alt'] = True
                     misas.append(p)
+    # Fiestas con dos lecturas antes del Evangelio (fiestas del Señor) que no caen en domingo: se elige una (así lo indica el Ordo)
+    if d['grado'] == 'Fiesta' and not d['dom']:
+        for m in misas:
+            roles = [x[0] for x in m['l']]
+            if '1.ª lectura' in roles and '2.ª lectura' in roles:
+                m['nota'] = 'Cuando la fiesta no cae en domingo, se escoge una sola de las dos lecturas antes del Evangelio.'
     if f == '2027-11-02' or (cl['tipo'] == 'santoral' and cl['id'] == '11-02'):
         misas, nota = [], 'Las lecturas se eligen entre las de las Misas de difuntos del Leccionario.'
     misas = [m for m in misas if m['l']]

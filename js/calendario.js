@@ -41,7 +41,7 @@ const PREC = { TRIDUO: 1, P2: 2, S: 3, D: 3, SPROPIA: 4, FS: 5, DOMINGO: 6, F: 7
 
 // Celebraciones de fecha fija propias de Colombia (CEC, 2023) o con grado distinto del general
 const PROPIO_CO = {
-  '05-04': 'F', '05-19': 'm', '07-09': 'F', '07-10': 'm', '08-23': 'F', '09-09': 'M', '10-21': 'M', '12-12': 'F',
+  '05-03': 'F', '05-04': 'F', '05-19': 'm', '07-09': 'F', '07-10': 'm', '08-23': 'F', '09-09': 'M', '10-21': 'M', '12-12': 'F',
   '08-19:1': 'm', '10-09:0': 'm',
 }
 const esPropio = (md, i) => PROPIO_CO[md] !== undefined && (i === 0 || PROPIO_CO[md + ':' + i] !== undefined) || PROPIO_CO[md + ':' + i] !== undefined

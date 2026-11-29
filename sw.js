@@ -1,6 +1,6 @@
 // Service worker: guarda la app en el teléfono para que abra al instante y funcione sin conexión.
 // Al publicar una versión nueva, cambia VERSION para que los teléfonos descarguen los archivos nuevos.
-const VERSION = '0.1.1'
+const VERSION = '0.1.2'
 const CACHE = 'orar-y-amar-' + VERSION
 const ARCHIVOS = [
   './', './index.html', './manifest.webmanifest', './css/app.css',

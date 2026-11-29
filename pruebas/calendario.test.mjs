@@ -30,7 +30,9 @@ const CLAVE = [
   ['2027-05-30', 'El Cuerpo y la Sangre Santísimos de Cristo', 'Blanco'],
   ['2027-06-04', 'Sagrado Corazón de Jesús', 'Blanco'],
   ['2027-07-09', 'Bienaventurada Virgen María del Rosario de Chiquinquirá, Patrona de Colombia', 'Blanco'],
-  ['2027-09-14', 'Exaltación de la Santa Cruz', 'Rojo'],
+  ['2027-05-03', 'Exaltación de la Santa Cruz', 'Rojo'],          // Calendario Propio de Colombia
+  ['2027-05-04', 'Santos Felipe y Santiago, apóstoles', 'Rojo'],
+  ['2027-09-14', 'Martes de la 24.ª semana del Tiempo Ordinario', 'Verde'],
   ['2027-11-21', 'Nuestro Señor Jesucristo, Rey del Universo', 'Blanco'],
   ['2027-11-28', 'I Domingo de Adviento', 'Morado'],
 ]

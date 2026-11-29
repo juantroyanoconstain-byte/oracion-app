@@ -1,7 +1,7 @@
 // Configuración general. El nombre de la app está solo aquí y en manifest.webmanifest (puede cambiar).
 export const APP = {
   nombre: 'Orar y Amar',
-  version: '0.1.1',
+  version: '0.1.2',
   fechaVersion: '2026-11-29',
   zona: 'America/Bogota',
 }
@@ -20,10 +20,21 @@ export const ENLACES = {
   eprex: 'intent://#Intent;package=com.eprex.lo.es;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.eprex.lo.es;end',
   eprexTienda: 'https://play.google.com/store/apps/details?id=com.eprex.lo.es',
   tablasLeccionario: 'https://catholic-resources.org/Lectionary/',
+  calendarioPropio: 'https://www.cec.org.co/sistema-informativo/mar-adentro-blog/nueva-edicion-del-calendario-liturgico-propio-de-colombia',
+  preceptoCEC: 'https://www.cec.org.co/sites/default/files/WEB_CEC/Documentos/Asamblea-Plenaria/1983/Instrucci%C3%B3n%20pastoral%20con%20ocasi%C3%B3n%20del%20nuevo%20calendario%20de%20d%C3%ADas%20festivos%20religiosos%20en%20colombia%20-%201983.pdf',
+  leccionarioCEC: 'https://www.cec.org.co/sistema-informativo/mar-adentro-blog/el-leccionario-propio-de-los-santos-y-misas-comunes',
 }
 
 // Novedades de cada versión (se muestran en Ajustes)
 export const NOVEDADES = [
+  {
+    version: '0.1.2', fecha: '2026-11-29', cambios: [
+      'Calendario de Colombia: la Exaltación de la Santa Cruz es el 3 de mayo y el 14 de septiembre es feria.',
+      'Días de precepto según la norma de la Conferencia Episcopal: domingos, 1 de enero, 8 y 25 de diciembre.',
+      'En las fiestas del Señor entre semana, la app indica que se escoge una de las dos lecturas.',
+      'Texto de fuentes más preciso sobre la traducción bíblica de los Leccionarios en Colombia.',
+    ],
+  },
   {
     version: '0.1.1', fecha: '2026-11-29', cambios: [
       'Corregidas las lecturas de San José (19 de marzo) y de la Anunciación (trasladada al 5 de abril de 2027).',
