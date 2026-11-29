@@ -1,0 +1,57 @@
+// Procedencia de cada dato que muestra la app (sello que acompaña a cada texto, cita o enlace)
+import { ENLACES } from './config.js'
+
+export const SELLOS = {
+  calculado: { texto: 'Calculado', tono: 'calc', ayuda: 'Calculado en tu teléfono con las normas del calendario litúrgico y el calendario propio de Colombia. Verifícalo con el Ordo.' },
+  ordo: { texto: 'Ordo colombiano', tono: 'ordo', ayuda: 'Tomado de tu archivo del Ordo de la Conferencia Episcopal de Colombia.' },
+  ordoOtroAnio: { texto: 'Ordo · mismo día litúrgico', tono: 'ordo', ayuda: 'Citas del Ordo de otro año para el mismo día litúrgico. Estas lecturas no cambian de un año a otro, pero conviene confirmarlas con el Ordo del año.' },
+  leccionario: { texto: 'Leccionario · tabla de referencia', tono: 'ref', ayuda: 'Citas del Leccionario de la Misa (Ordo Lectionum Missae, 1981) según las tablas del P. Felix Just, S.J. (catholic-resources.org), edición de EE. UU. En Colombia pueden cambiar algunos versículos: verifícalas con el Ordo.' },
+  santaSede: { texto: 'Santa Sede', tono: 'oficial', ayuda: 'Documento oficial publicado por la Santa Sede (vatican.va).' },
+  redPapa: { texto: 'Red Mundial de Oración del Papa', tono: 'oficial', ayuda: 'Intenciones confiadas por el Santo Padre a su Red Mundial de Oración (popesprayer.va).' },
+  tradicion: { texto: 'Tradición de la Iglesia', tono: 'oficial', ayuda: 'Práctica de oración transmitida por la Iglesia; la app solo ofrece una guía breve con su fuente.' },
+  tuyo: { texto: 'Tuyo', tono: 'tuyo', ayuda: 'Lo escribiste tú. Solo está en este teléfono y en las copias que guardes.' },
+}
+
+// Registro de fuentes que se muestra en Ajustes › Fuentes
+export const FUENTES = [
+  {
+    titulo: 'Calendario litúrgico de Colombia', sello: 'calculado',
+    detalle: 'Se calcula en el teléfono con las Normas universales sobre el año litúrgico y el calendario (tabla de precedencia), el Calendario Romano General y el Calendario Litúrgico Propio de Colombia (CEC, 2023). Se cotejó día por día con el Ordo 2026: coinciden la semana y el salterio de los 364 días, la celebración en 363, el grado en 362 y el color en 361; las diferencias restantes son erratas del propio Ordo o de su transcripción.',
+    enlaces: [['Ordo Colombiano (CEC)', ENLACES.ordoInfo]],
+  },
+  {
+    titulo: 'Citas de las lecturas de la Misa (2026-2027)', sello: 'leccionario',
+    detalle: 'Ciclo dominical B y año ferial I. Las citas se tomaron de las tablas del Leccionario del P. Felix Just, S.J., que permite su uso sin ánimo de lucro citando al autor («Material provided by Rev. Felix Just, S.J., at https://catholic-resources.org»). Se adaptaron al calendario de Colombia y a la numeración de los salmos del Ordo, por ejemplo Sal 122(121). En un control con 77 citas de las páginas en español de la Conferencia de Obispos de EE. UU. coincidieron 75; las otras 2 corresponden a Santa Rosa de Lima, que en Colombia es fiesta con lecturas propias. Cuando importes tu Ordo, la app usa sus citas.',
+    enlaces: [['Tablas del Leccionario (F. Just, S.J.)', ENLACES.tablasLeccionario]],
+  },
+  {
+    titulo: 'Sagrada Biblia', sello: 'santaSede',
+    detalle: 'Las citas abren la Sagrada Biblia, versión oficial de la Conferencia Episcopal Española, en su sitio web. Es la traducción que usa el Leccionario en Colombia. La app no guarda el texto bíblico. Si la Conferencia Episcopal da permiso, se podrá guardar en el teléfono para leer sin conexión. Mientras tanto, sin conexión puedes leer las citas en tu Biblia impresa.',
+    enlaces: [['Biblia de la CEE', ENLACES.bibliaCEE]],
+  },
+  {
+    titulo: 'El Catecismo de cada domingo', sello: 'santaSede',
+    detalle: 'Números del Catecismo de la Iglesia Católica que el Directorio Homilético (Congregación para el Culto Divino, 2014, Apéndice I) relaciona con cada domingo y solemnidad. La app guarda solo los números; el texto se abre en vatican.va.',
+    enlaces: [['Directorio Homilético', ENLACES.directorioHomiletico], ['Catecismo en vatican.va', ENLACES.catecismo]],
+  },
+  {
+    titulo: 'Intenciones de oración del Papa', sello: 'redPapa',
+    detalle: 'Intenciones mensuales confiadas por el Papa León XIV a su Red Mundial de Oración para 2026 y 2027, tomadas literalmente de sus documentos oficiales en español.',
+    enlaces: [['Red Mundial de Oración del Papa', ENLACES.redOracionPapa]],
+  },
+  {
+    titulo: 'Examen de la noche', sello: 'tradicion',
+    detalle: 'Los cinco puntos del examen general de San Ignacio de Loyola (Ejercicios Espirituales, n. 43). La guía de cada paso es un resumen breve de la app.',
+    enlaces: [],
+  },
+  {
+    titulo: 'Lectio divina', sello: 'santaSede',
+    detalle: 'Los pasos y sus preguntas, citados de la exhortación apostólica Verbum Domini de Benedicto XVI (2010), n. 87.',
+    enlaces: [['Verbum Domini en vatican.va', ENLACES.verbumDomini]],
+  },
+  {
+    titulo: 'Liturgia de las Horas', sello: 'tradicion',
+    detalle: 'La app indica qué Hora toca según la hora de Bogotá, con horarios que puedes cambiar, y te lleva a ePrex para rezarla. ePrex es una app de terceros.',
+    enlaces: [['ePrex en Google Play', ENLACES.eprexTienda]],
+  },
+]
