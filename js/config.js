@@ -1,7 +1,7 @@
 // Configuración general. El nombre de la app está solo aquí y en manifest.webmanifest (puede cambiar).
 export const APP = {
   nombre: 'Orar y Amar',
-  version: '0.1.0',
+  version: '0.1.1',
   fechaVersion: '2026-11-29',
   zona: 'America/Bogota',
 }
@@ -24,6 +24,17 @@ export const ENLACES = {
 
 // Novedades de cada versión (se muestran en Ajustes)
 export const NOVEDADES = [
+  {
+    version: '0.1.1', fecha: '2026-11-29', cambios: [
+      'Corregidas las lecturas de San José (19 de marzo) y de la Anunciación (trasladada al 5 de abril de 2027).',
+      'Las memorias obligatorias con lecturas propias las muestran primero.',
+      'Añadida la memoria libre de san Juan Enrique Newman (9 de octubre).',
+      'El Miércoles de Ceniza y la Semana Santa ya no muestran conmemoraciones.',
+      'Corregidas erratas de números del Catecismo que vienen en el PDF del Directorio Homilético.',
+      'Hoy se actualiza al volver a la app; la lectio guarda lo escrito aunque salgas enseguida.',
+      'Mejoras de seguridad al restaurar copias, de accesibilidad y de contraste.',
+    ],
+  },
   {
     version: '0.1.0', fecha: '2026-11-29', cambios: [
       'Pantalla Hoy con el día litúrgico de Colombia calculado en el teléfono.',

@@ -174,7 +174,8 @@ export const SANTORAL = {
   '10-05': [['m', 'B', 'Santa Faustina Kowalska, virgen']],
   '10-06': [['m', 'B', 'San Bruno, presbítero']],
   '10-07': [['M', 'B', 'Bienaventurada Virgen María del Rosario']],
-  '10-09': [['m', 'B', 'San Luis Bertrán, presbítero'], ['m', 'R', 'Santos Dionisio, obispo, y compañeros, mártires'], ['m', 'B', 'San Juan Leonardi, presbítero']],
+  // San Juan Enrique Newman: memoria libre en el Calendario Romano General desde el decreto del Dicasterio para el Culto Divino del 9-nov-2025
+  '10-09': [['m', 'B', 'San Luis Bertrán, presbítero'], ['m', 'R', 'Santos Dionisio, obispo, y compañeros, mártires'], ['m', 'B', 'San Juan Leonardi, presbítero'], ['m', 'B', 'San Juan Enrique Newman, presbítero y doctor de la Iglesia']],
   '10-11': [['m', 'B', 'San Juan XXIII, papa']],
   '10-14': [['m', 'R', 'San Calixto I, papa y mártir']],
   '10-15': [['M', 'B', 'Santa Teresa de Jesús, virgen y doctora de la Iglesia']],

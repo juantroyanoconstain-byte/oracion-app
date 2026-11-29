@@ -12,8 +12,14 @@ function abrir() {
       const db = req.result
       for (const a of ALMACENES) if (!db.objectStoreNames.contains(a)) db.createObjectStore(a)
     }
-    req.onsuccess = () => resolve(req.result)
-    req.onerror = () => reject(req.error)
+    req.onsuccess = () => {
+      const db = req.result
+      // Si otra pestaña abre una versión nueva de la base de datos, esta se cierra para no bloquearla
+      db.onversionchange = () => { db.close(); dbPromesa = null }
+      resolve(db)
+    }
+    req.onerror = () => { dbPromesa = null; reject(req.error) }
+    req.onblocked = () => { dbPromesa = null; reject(new Error('Cierra las otras pestañas de la app y vuelve a abrirla.')) }
   })
   return dbPromesa
 }

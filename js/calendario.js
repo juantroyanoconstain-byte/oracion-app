@@ -281,7 +281,10 @@ export function dia(f) {
   } else if (top) {
     // El día temporal prevalece: las memorias pasan a conmemoración en tiempos privilegiados u omitidas
     const memorias = cands.filter(c => c.grado === 'M' || c.grado === 'm')
-    if (tiempoPrivilegiado && !res.esDomingo) res.conmemoraciones = memorias.map(c => c.nombre)
+    // Del 17 al 24 de diciembre, en la octava de Navidad y en las ferias de Cuaresma las memorias pasan a
+    // conmemoración; el Miércoles de Ceniza y la Semana Santa no admiten ninguna (IGMR 355a)
+    const sinConmemoracion = t === A.ceniza || tp.tiempo === 'SS'
+    if (tiempoPrivilegiado && !res.esDomingo && !sinConmemoracion) res.conmemoraciones = memorias.map(c => c.nombre)
     // en domingos, octava de Pascua y días mayores se omiten
   }
   // Ferias del Tiempo Ordinario con memoria libre: «Feria o memoria libre»
@@ -300,6 +303,7 @@ export function dia(f) {
   if (tp.tiempo === 'CUA' && dw === 0 && tp.semana === 4) res.color = ['M', 'P']
   // Conmemoración de los fieles difuntos: grado propio
   if (md === '11-02' && res.celebracion) res.grado = 'Conmemoración'
+  res.color = [...new Set(res.color)]
   res.colorNombre = res.color.map(c => COLORES[c].nombre).join(' o ')
   res.titulo = res.celebracion || nombreT
   res.octavaPascua = octavaPascua
@@ -313,12 +317,16 @@ function claveLecturas(t, A, tp, res) {
   if (res.celebracion && /^(Solemnidad|Fiesta|Conmemoración)$/.test(res.grado)) {
     if (res.fuente === 'calc' || res.fuente === 'co') {
       // móviles: por nombre
-      return { tipo: 'celebracion', id: res.celebracion.replace(/ \(trasladada\)$/, ''), dependeCiclo: /Domingo|Trinidad|Cuerpo|Rey|Sagrada Familia|Bautismo/.test(res.celebracion) }
+      // Lecturas que cambian según el ciclo dominical. Sumo y Eterno Sacerdote: sin fuente segura, se trata como variable.
+      return { tipo: 'celebracion', id: res.celebracion.replace(/ \(trasladada\)$/, ''), dependeCiclo: /Domingo|Trinidad|Cuerpo|Rey|Sagrada Familia|Bautismo|Corazón de Jesús|Sumo y Eterno Sacerdote/.test(res.celebracion) }
     }
-    return { tipo: 'santoral', id: (res.trasladadaDesde || iso(t)).slice(5), dependeCiclo: /Natividad del Señor|Santa María, Madre de Dios/.test(res.celebracion) ? false : false }
+    // La Transfiguración tiene un Evangelio distinto en cada ciclo (Mt, Mc, Lc)
+    const id = (res.trasladadaDesde || iso(t)).slice(5)
+    return { tipo: 'santoral', id, dependeCiclo: id === '08-06' }
   }
   switch (tp.tiempo) {
-    case 'ADV': return t >= fecha(A.y, 12, 17) && dw !== 0 ? { tipo: 'fecha', id: md } : { tipo: 'temporal', id: `ADV-${tp.semana}-${dw}`, dependeCiclo: dw === 0 }
+    // Lunes de la I semana de Adviento: en el año A se lee Is 4,2-6 en lugar de Is 2,1-5
+    case 'ADV': return t >= fecha(A.y, 12, 17) && dw !== 0 ? { tipo: 'fecha', id: md } : { tipo: 'temporal', id: `ADV-${tp.semana}-${dw}`, dependeCiclo: dw === 0 || (tp.semana === 1 && dw === 1) }
     case 'NAV':
       if (t === A.sf) return { tipo: 'temporal', id: 'NAV-SF', dependeCiclo: true }
       if (t === A.epi) return { tipo: 'temporal', id: 'NAV-EPI' }
@@ -327,10 +335,13 @@ function claveLecturas(t, A, tp, res) {
       if (t > A.epi) return { tipo: 'temporal', id: `NAV-POSTEPI-${dw}` }
       return { tipo: 'fecha', id: md }
     case 'TO': return { tipo: 'temporal', id: `TO-${tp.semana}-${dw}`, dependeCiclo: true }
-    case 'CUA': return { tipo: 'temporal', id: tp.semana === 0 ? `CUA-0-${dw}` : `CUA-${tp.semana}-${dw}`, dependeCiclo: dw === 0 }
+    // Lunes de la V semana de Cuaresma: en el año C cambia el Evangelio (Jn 8,12-20)
+    case 'CUA': return { tipo: 'temporal', id: tp.semana === 0 ? `CUA-0-${dw}` : `CUA-${tp.semana}-${dw}`, dependeCiclo: dw === 0 || (tp.semana === 5 && dw === 1) }
     case 'SS': return { tipo: 'temporal', id: `SS-${dw}`, dependeCiclo: dw === 0 }
-    case 'TRI': return { tipo: 'temporal', id: `TRI-${dw}`, dependeCiclo: false }
-    case 'PAS': return { tipo: 'temporal', id: `PAS-${tp.semana}-${dw}`, dependeCiclo: dw === 0 }
+    // Vigilia pascual: el Evangelio cambia según el ciclo
+    case 'TRI': return { tipo: 'temporal', id: `TRI-${dw}`, dependeCiclo: dw === 6 }
+    // Lunes de la IV semana de Pascua: en el año A se lee Jn 10,11-18; en B y C, Jn 10,1-10
+    case 'PAS': return { tipo: 'temporal', id: `PAS-${tp.semana}-${dw}`, dependeCiclo: dw === 0 || (tp.semana === 4 && dw === 1) }
   }
   return { tipo: 'fecha', id: md }
 }

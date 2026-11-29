@@ -36,6 +36,21 @@ def clave(h):
     if 'rey del universo' in h0: return 'Nuestro Señor Jesucristo, Rey del Universo'
     if 'tiempo ordinario' in h0: return f'TO-{num_ordinal(h)}-0'
     return '??' + h
+# Erratas evidentes de números en el PDF en español del Directorio (el Catecismo termina en el n. 2865 y un
+# rango no puede terminar antes de empezar). Se corrigen según el tema que indica el propio Directorio.
+ERRATAS = {'2846-2949': '2846-2849', '1506-159': '1506-1509', '2544-2446': '2544-2547', '2517-1519': '2517-2519', '93-932': '931-932'}
+def corregir(nums):
+    nums = re.sub(r'(\d)\.\s+(?=\d)', r'\1, ', nums)  # «602-618. 1992»: punto en lugar de coma
+    out = []
+    for x in nums.split(','):
+        x = ERRATAS.get(x.strip(), x.strip())
+        m = re.fullmatch(r'(\d+)-(\d+)', x)
+        if m and len(m.group(2)) < len(m.group(1)):  # rango abreviado «1427-29» = 1427-1429
+            completo = m.group(1)[:len(m.group(1)) - len(m.group(2))] + m.group(2)
+            if int(completo) > int(m.group(1)): x = f'{m.group(1)}-{completo}'
+        out.append(x)
+    return ', '.join(out)
+
 res = {}
 ciclo, actual, buf = None, None, ''
 for line in txt:
@@ -59,7 +74,7 @@ for line in txt:
         continue
     if ':' in buf:
         nums = buf[3:buf.index(':')]
-        val = re.sub(r'\s+', ' ', nums).strip().rstrip(',')
+        val = corregir(re.sub(r'\s+', ' ', nums).strip().rstrip(','))
         if isinstance(actual, tuple): res[actual[0]][actual[1]].append(val)
         elif actual: res[ciclo][actual].append(val)
         buf = ''

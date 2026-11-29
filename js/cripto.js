@@ -1,5 +1,5 @@
 // Copia de seguridad: un archivo JSON que puede ir protegido con una frase (PBKDF2 + AES-GCM, en el teléfono).
-const ITER = 310000
+const ITER = 600000 // PBKDF2-SHA256, recomendación OWASP 2023
 // Base64 por trozos (un archivo grande no cabe en una sola llamada)
 const b64 = buf => {
   const u = new Uint8Array(buf)
@@ -9,9 +9,9 @@ const b64 = buf => {
 }
 const deB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0))
 
-async function clave(frase, sal) {
+async function clave(frase, sal, iteraciones = ITER) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(frase.normalize('NFC')), 'PBKDF2', false, ['deriveKey'])
-  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: ITER }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: iteraciones }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
 }
 
 // Datos -> texto del archivo
@@ -38,7 +38,9 @@ export async function desempaquetar(o, frase) {
   if (!o.cifrado) return o.datos
   if (!frase) throw new Error('Esta copia está protegida: escribe su frase.')
   try {
-    const k = await clave(frase, deB64(o.kdf.sal))
+    const it = Number(o.kdf && o.kdf.iteraciones)
+    if (!(it >= 100000 && it <= 5000000)) throw new Error('kdf')
+    const k = await clave(frase, deB64(o.kdf.sal), it)
     const plano = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deB64(o.iv) }, k, deB64(o.datos))
     return JSON.parse(new TextDecoder().decode(plano))
   } catch { throw new Error('La frase no coincide con la de la copia.') }

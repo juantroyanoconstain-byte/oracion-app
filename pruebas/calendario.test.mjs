@@ -88,6 +88,42 @@ prueba('intenciones del Papa de diciembre de 2026 a diciembre de 2027', () => {
   assert.equal(i['2026-12'].titulo, 'Por las familias monoparentales')
 })
 
+prueba('lecturas propias: solemnidades de marzo y memorias obligatorias', () => {
+  const l = leer('data/lecturas-2027.json')
+  const ev = f => l[f].m[0].l.find(x => x[0] === 'Evangelio')[1]
+  assert.equal(ev('2027-03-19'), 'Mt 1,16.18-21.24a o Lc 2,41-51a')   // San José en viernes de Cuaresma
+  assert.equal(ev('2027-04-05'), 'Lc 1,26-38')                        // Anunciación trasladada
+  assert.equal(l['2027-07-29'].m[0].n, 'Lecturas de la memoria')      // Marta, María y Lázaro
+  assert.equal(ev('2027-10-02'), 'Mt 18,1-5.10')                      // Ángeles Custodios
+  assert.equal(l['2027-05-01'].m[0].n, null)                          // memoria libre: primero la feria
+})
+
+prueba('sin conmemoraciones el Miércoles de Ceniza ni en Semana Santa', () => {
+  assert.deepEqual(dia('2027-02-10').conmemoraciones, [])
+  assert.deepEqual(dia('2027-03-23').conmemoraciones, [])
+  assert.ok(dia('2027-03-17').conmemoraciones.length > 0)  // San Patricio, feria de Cuaresma
+})
+
+prueba('San Juan Enrique Newman, memoria libre el 9 de octubre', () => {
+  assert.ok(dia('2027-10-09').opciones.some(o => o.nombre.startsWith('San Juan Enrique Newman')))
+})
+
+prueba('lecturas que cambian según el ciclo no se reutilizan de otro año', () => {
+  for (const f of ['2027-03-27', '2027-04-19', '2027-06-04', '2027-08-06', '2027-11-29'])
+    assert.equal(dia(f).clave.dependeCiclo, true, f)
+})
+
+prueba('Catecismo: todos los números existen (1-2865) y los rangos son crecientes', () => {
+  const dh = leer('data/dh-ccc.json')
+  for (const ciclo of Object.values(dh)) for (const grupos of Object.values(ciclo)) for (const g of grupos) {
+    assert.match(g, /^\d+(-\d+)?(, \d+(-\d+)?)*$/)
+    for (const t of g.split(', ')) {
+      const [a, b = a] = t.split('-').map(Number)
+      assert.ok(a >= 1 && b <= 2865 && b >= a, t)
+    }
+  }
+})
+
 prueba('la Hora que toca', () => {
   assert.equal(horaQueToca(6 * 60).clave, 'laudes')
   assert.equal(horaQueToca(18 * 60).clave, 'visperas')

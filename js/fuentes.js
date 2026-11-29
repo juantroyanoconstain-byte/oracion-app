@@ -7,6 +7,7 @@ export const SELLOS = {
   ordoOtroAnio: { texto: 'Ordo · mismo día litúrgico', tono: 'ordo', ayuda: 'Citas del Ordo de otro año para el mismo día litúrgico. Estas lecturas no cambian de un año a otro, pero conviene confirmarlas con el Ordo del año.' },
   leccionario: { texto: 'Leccionario · tabla de referencia', tono: 'ref', ayuda: 'Citas del Leccionario de la Misa (Ordo Lectionum Missae, 1981) según las tablas del P. Felix Just, S.J. (catholic-resources.org), edición de EE. UU. En Colombia pueden cambiar algunos versículos: verifícalas con el Ordo.' },
   santaSede: { texto: 'Santa Sede', tono: 'oficial', ayuda: 'Documento oficial publicado por la Santa Sede (vatican.va).' },
+  cee: { texto: 'Biblia de la CEE', tono: 'oficial', ayuda: 'Sagrada Biblia, versión oficial de la Conferencia Episcopal Española, abierta desde su sitio web. La app no guarda el texto.' },
   redPapa: { texto: 'Red Mundial de Oración del Papa', tono: 'oficial', ayuda: 'Intenciones confiadas por el Santo Padre a su Red Mundial de Oración (popesprayer.va).' },
   tradicion: { texto: 'Tradición de la Iglesia', tono: 'oficial', ayuda: 'Práctica de oración transmitida por la Iglesia; la app solo ofrece una guía breve con su fuente.' },
   tuyo: { texto: 'Tuyo', tono: 'tuyo', ayuda: 'Lo escribiste tú. Solo está en este teléfono y en las copias que guardes.' },
@@ -16,7 +17,7 @@ export const SELLOS = {
 export const FUENTES = [
   {
     titulo: 'Calendario litúrgico de Colombia', sello: 'calculado',
-    detalle: 'Se calcula en el teléfono con las Normas universales sobre el año litúrgico y el calendario (tabla de precedencia), el Calendario Romano General y el Calendario Litúrgico Propio de Colombia (CEC, 2023). Se cotejó día por día con el Ordo 2026: coinciden la semana y el salterio de los 364 días, la celebración en 363, el grado en 362 y el color en 361; las diferencias restantes son erratas del propio Ordo o de su transcripción.',
+    detalle: 'Se calcula en el teléfono con las Normas universales sobre el año litúrgico y el calendario (tabla de precedencia), el Calendario Romano General y el Calendario Litúrgico Propio de Colombia (CEC, 2023). Incluye la memoria libre de san Juan Enrique Newman (9 de octubre), inscrita por decreto del Dicasterio para el Culto Divino del 9 de noviembre de 2025. Se cotejó día por día con el Ordo 2025-2026: coinciden la semana y el salterio de los 364 días, la celebración en 363, el grado en 362 y el color en 361. Las 3 diferencias (11 de abril, 3 de mayo y 14 de septiembre de 2026) parecen erratas del Ordo o de su transcripción; conviene revisarlas en el Ordo impreso. Días de precepto: los domingos, el 25 de diciembre y el 1 de enero, como los marca el Ordo; si importas el Ordo del año, manda el Ordo.',
     enlaces: [['Ordo Colombiano (CEC)', ENLACES.ordoInfo]],
   },
   {
@@ -25,13 +26,13 @@ export const FUENTES = [
     enlaces: [['Tablas del Leccionario (F. Just, S.J.)', ENLACES.tablasLeccionario]],
   },
   {
-    titulo: 'Sagrada Biblia', sello: 'santaSede',
+    titulo: 'Sagrada Biblia', sello: 'cee',
     detalle: 'Las citas abren la Sagrada Biblia, versión oficial de la Conferencia Episcopal Española, en su sitio web. Es la traducción que usa el Leccionario en Colombia. La app no guarda el texto bíblico. Si la Conferencia Episcopal da permiso, se podrá guardar en el teléfono para leer sin conexión. Mientras tanto, sin conexión puedes leer las citas en tu Biblia impresa.',
     enlaces: [['Biblia de la CEE', ENLACES.bibliaCEE]],
   },
   {
     titulo: 'El Catecismo de cada domingo', sello: 'santaSede',
-    detalle: 'Números del Catecismo de la Iglesia Católica que el Directorio Homilético (Congregación para el Culto Divino, 2014, Apéndice I) relaciona con cada domingo y solemnidad. La app guarda solo los números; el texto se abre en vatican.va.',
+    detalle: 'Números del Catecismo de la Iglesia Católica que el Directorio Homilético (Congregación para el Culto Divino, 2014, Apéndice I) relaciona con cada domingo y solemnidad. La app guarda solo los números; el texto se abre en vatican.va. En el PDF en español hay erratas evidentes de números (por ejemplo «2846-2949», cuando el Catecismo termina en el n. 2865); se corrigieron según el tema que indica el propio Directorio.',
     enlaces: [['Directorio Homilético', ENLACES.directorioHomiletico], ['Catecismo en vatican.va', ENLACES.catecismo]],
   },
   {
@@ -41,7 +42,7 @@ export const FUENTES = [
   },
   {
     titulo: 'Examen de la noche', sello: 'tradicion',
-    detalle: 'Los cinco puntos del examen general de San Ignacio de Loyola (Ejercicios Espirituales, n. 43). La guía de cada paso es un resumen breve de la app.',
+    detalle: 'Los cinco puntos del examen general de San Ignacio de Loyola (Ejercicios Espirituales, n. 43), en su orden. La guía de cada paso es una adaptación breve de la app, no una cita literal.',
     enlaces: [],
   },
   {

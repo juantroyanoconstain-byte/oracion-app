@@ -60,7 +60,8 @@ def cita(s):
         mm = re.match(r'^(\d+):(.*)$', g)
         versos = mm.group(2) if mm else g
         if mm: cap = mm.group(1)
-        versos = re.sub(r'\s*,\s*', '.', versos.strip())
+        versos = re.sub(r'\s*([-–])\s*', r'\1', versos.strip())
+        versos = re.sub(r'\s*,\s*', '.', versos)
         versos = re.sub(r'–(\d+):', r'–\1,', versos)
         if mm:
             partes.append(f'{cap}{vulgata(int(cap), versos) if sig == "Sal" else ""},{versos}')
@@ -68,8 +69,12 @@ def cita(s):
             partes.append(versos)
     return f'{sig} ' + '; '.join(partes)
 
+# Erratas evidentes de la tabla de origen (comprobadas con el Leccionario)
+ERRATAS = {'Ps 118:1+8-9, 21-23, 26+21+29': 'Ps 118:1+8-9, 21-23, 26+28-29'}
+
 def limpiar(celda):
     c = celda or ''
+    for mal, bien in ERRATAS.items(): c = c.replace(mal, bien)
     c = re.sub(r'\(\s*#[^)]*\)', '', c)
     c = re.sub(r'\(\s*(diff|new|note|see note)\s*\)', '', c, flags=re.I)
     c = re.sub(r'\[\s*text prints[^\]]*\]', '', c)
@@ -190,17 +195,25 @@ for r in filas(f'{DIR}/2002USL-Weekdays-OT-I.htm'):
     if m and len(r) >= 6: ferial_to[f'TO-{m.group(1)}-{DIAS_EN[m.group(2)]}'] = (r[2], r[3], None, r[5])
 
 # ---------- Santoral ----------
-MESES = {'Jan': 1, 'Feb': 2, 'Mar': 3, 'Apr': 4, 'May': 5, 'June': 6, 'Jun': 6, 'July': 7, 'Jul': 7, 'Aug': 8, 'Sept': 9, 'Sep': 9, 'Oct': 10, 'Nov': 11, 'Dec': 12}
+MESES = {'Jan': 1, 'January': 1, 'Feb': 2, 'February': 2, 'Mar': 3, 'March': 3, 'Apr': 4, 'April': 4, 'May': 5, 'June': 6, 'Jun': 6,
+         'July': 7, 'Jul': 7, 'Aug': 8, 'August': 8, 'Sept': 9, 'Sep': 9, 'September': 9, 'Oct': 10, 'October': 10, 'Nov': 11, 'November': 11, 'Dec': 12, 'December': 12}
 santoral = collections.defaultdict(list)
 for r in filas(f'{DIR}/2002USL-Sanctoral.htm'):
     if len(r) < 10: continue
-    m = re.match(r'^(Jan|Feb|Mar|Apr|May|June|Jun|July|Jul|Aug|Sept|Sep|Oct|Nov|Dec)\.?\s+(\d{1,2})', r[1])
+    m = re.match(r'^(' + '|'.join(sorted(MESES, key=len, reverse=True)) + r')\.?\s+(\d{1,2})', r[1])
     if m: santoral[f'{MESES[m.group(1)]:02d}-{int(m.group(2)):02d}'].append(r)
 
 MOVILES = collections.defaultdict(list)
 for r in filas(f'{DIR}/2002USL-Sanctoral.htm'):
     if len(r) >= 10 and 'Mother of the Church' in r[2]: MOVILES[A['madreIglesia']].append(r)
     if len(r) >= 10 and 'Immaculate Heart' in r[2]: MOVILES[A['inmaculadoCorazon']].append(r)
+
+def nota_propia(comun):
+    if re.search(r'Gospel', comun) and re.search(r'except|Sequence', comun):
+        return 'El Evangelio es propio de la memoria; las otras lecturas pueden ser las de la feria.'
+    if re.search(r'1st Reading|First Reading', comun):
+        return 'La primera lectura es propia de la memoria; las otras pueden ser las de la feria.'
+    return 'Lecturas propias de la memoria.'
 
 def de_santoral(md, solo_propias=False, incluir_usa=False):
     misas = []
@@ -246,7 +259,9 @@ for d in DIAS:
         nombre = cl['id']
         if re.search(r'Trinidad|Cuerpo y la Sangre|Sagrado Corazón|Rey del Universo', nombre): misas = de_temporal(f)
         elif 'Felipe y Santiago' in nombre: misas = de_santoral('05-03')
-        elif 'Guadalupe' in nombre: misas = de_santoral('12-12', incluir_usa=True)
+        elif 'Guadalupe' in nombre:
+            misas = de_santoral('12-12', incluir_usa=True)
+            nota = 'Lecturas del propio de América. En Colombia, verifícalas en el Ordo.'
         else: nota = 'Esta celebración tiene lecturas propias en Colombia: consúltalas en el Ordo.'
     else:
         fer = [] if d['dom'] else de_ferial(f, cl['id'])
@@ -255,13 +270,26 @@ for d in DIAS:
             for m in fer:
                 if not m['n']: m['n'] = 'Misa de la mañana'
         misas = fer + tem
+        # Memorias con lecturas propias (OLM 83): si la memoria es obligatoria, sus lecturas van primero;
+        # si es libre, se ofrecen después de las de la feria.
         nombres = ([d['celebracion']] if d['celebracion'] else []) + d['opciones']
         if nombres and not d['dom']:
-            props = de_santoral((d['tras'] or f)[5:], solo_propias=True) + [misa(celdas_de(r[5], r[6], r[7], r[9])) for r in MOVILES.get(f, [])]
-            for p in props:
-                p['n'] = 'Si se celebra la memoria: lecturas propias'
-                p['alt'] = True
-                misas.append(p)
+            filas_prop = [r for r in santoral.get((d['tras'] or f)[5:], []) if not r[3].startswith('USA') and 'PROPER' in r[4]
+                          and not re.match(r'^\(?\[?\s*see', r[5], re.I)] + MOVILES.get(f, [])
+            obligatoria = d['grado'] == 'Memoria obligatoria'
+            for r in filas_prop:
+                p = misa(celdas_de(r[5], r[6], r[7], r[9]))
+                p['nota'] = nota_propia(r[4])
+                if obligatoria:
+                    p['n'] = 'Lecturas de la memoria'
+                    for m in misas:
+                        m['n'] = m['n'] or 'Lecturas de la feria'
+                        m['alt'] = True
+                    misas.insert(0, p)
+                else:
+                    p['n'] = 'Si se celebra la memoria: lecturas propias'
+                    p['alt'] = True
+                    misas.append(p)
     if f == '2027-11-02' or (cl['tipo'] == 'santoral' and cl['id'] == '11-02'):
         misas, nota = [], 'Las lecturas se eligen entre las de las Misas de difuntos del Leccionario.'
     misas = [m for m in misas if m['l']]
@@ -269,7 +297,8 @@ for d in DIAS:
     for m in misas:
         for it in m['l']:
             if '?' in it[1] or it[1] in ('', None): avisos.append(f'REVISAR {f} {it}')
-    dias[f] = {'m': misas} if misas else {'m': [], 'nota': nota}
+    dias[f] = {'m': misas}
+    if nota: dias[f]['nota'] = nota
 
 json.dump(dias, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(dias), 'días;', sum(1 for v in dias.values() if v['m']), 'con lecturas;', sum(1 for v in dias.values() if v.get('nota')), 'con nota')

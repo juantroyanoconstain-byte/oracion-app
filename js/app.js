@@ -20,6 +20,9 @@ const fmtCorta = f => new Intl.DateTimeFormat('es-CO', { weekday: 'short', day: 
 const fmtMes = ym => mayus(new Intl.DateTimeFormat('es-CO', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(desdeISO(ym + '-01')))
 const ROMANO = n => ['', 'I', 'II', 'III', 'IV'][n] || String(n)
 const CLASE_COLOR = { Blanco: 'B', Rojo: 'R', Morado: 'M', Verde: 'V', Rosado: 'P' }
+// Días de precepto en Colombia además de los domingos, según las marcas del Ordo de la CEC (2025-2026).
+// Si importas el Ordo del año, manda lo que diga el Ordo.
+const PRECEPTO = new Set(['12-25', '01-01'])
 
 // ---------- Estado ----------
 const estado = {
@@ -41,11 +44,26 @@ async function dato(nombre) {
 
 async function cargarEstado() {
   const a = await db.leer('ajustes', 'principal')
-  if (a) estado.ajustes = { ...estado.ajustes, ...a, horario: { ...HORARIO_PREDETERMINADO, ...(a.horario || {}) } }
+  if (a && typeof a === 'object') {
+    const horario = { ...HORARIO_PREDETERMINADO }
+    for (const k of ORDEN_HORAS) if (a.horario && /^\d{2}:\d{2}$/.test(a.horario[k])) horario[k] = a.horario[k]
+    const letra = Number(a.letra)
+    estado.ajustes = {
+      tema: ['sistema', 'claro', 'oscuro'].includes(a.tema) ? a.tema : 'sistema',
+      letra: letra >= 85 && letra <= 150 ? Math.round(letra / 5) * 5 : 100,
+      horario,
+    }
+  }
   estado.ordos = {}
   const ordos = await db.todo('ordo')
-  for (const [k, v] of Object.entries(ordos)) if (k.startsWith('anio:')) estado.ordos[k.slice(5)] = v
+  for (const [k, v] of Object.entries(ordos)) if (/^anio:\d{4}$/.test(k) && ordoValido(v)) estado.ordos[k.slice(5)] = v
   aplicarApariencia()
+}
+// Comprueba la forma de un Ordo guardado (puede venir de una copia restaurada)
+function ordoValido(o) {
+  return o && o.meta && Number.isInteger(o.meta.anioLiturgico) && Number.isInteger(o.meta.dias) && /^\d{4}-\d{2}-\d{2}$/.test(o.meta.desde) && /^\d{4}-\d{2}-\d{2}$/.test(o.meta.hasta)
+    && o.porFecha && typeof o.porFecha === 'object' && Object.keys(o.porFecha).every(f => /^\d{4}-\d{2}-\d{2}$/.test(f) && Array.isArray(o.porFecha[f]))
+    && Array.isArray(o.diferencias) && o.diferencias.every(d => /^\d{4}-\d{2}-\d{2}$/.test(d.fecha))
 }
 async function guardarAjustes() { await db.guardar('ajustes', 'principal', estado.ajustes); aplicarApariencia() }
 function aplicarApariencia() {
@@ -83,7 +101,8 @@ function aviso(texto, accion) {
   t.hidden = false
   if (accion) $('#aviso-accion').onclick = () => { t.hidden = true; accion.fn() }
   clearTimeout(aviso.t)
-  if (!accion) aviso.t = setTimeout(() => { t.hidden = true }, 4000)
+  // Un aviso normal se cierra solo; si hay una versión nueva esperando, se vuelve a ofrecer
+  if (!accion) aviso.t = setTimeout(() => { t.hidden = true; if (estado.nuevaVersion) ofrecerActualizacion() }, 4000)
 }
 
 // ---------- Lecturas del día (con su procedencia) ----------
@@ -171,7 +190,7 @@ async function vistaDia(f, esHoy) {
     <p class="banda-meta">${esc(partesMeta.join(' · '))}</p>
     ${c.opciones.length ? `<p class="banda-meta">Memoria libre: ${esc(c.opciones.map(x => x.nombre).join('; '))}</p>` : ''}
     ${c.conmemoraciones.length ? `<p class="banda-meta">Conmemoración: ${esc(c.conmemoraciones.join('; '))}</p>` : ''}
-    ${(principal && principal.precepto) || c.esDomingo ? '<p class="banda-meta"><strong>Día de precepto</strong></p>' : ''}
+    ${(principal && principal.precepto) || c.esDomingo || PRECEPTO.has(f.slice(5)) ? '<p class="banda-meta"><strong>Día de precepto</strong></p>' : ''}
     <div class="banda-sellos">${principal ? sello('ordo', String(o.meta.anioLiturgico)) : sello('calculado', 'verifica con el Ordo')}</div>
   </header>
   <nav class="navdia" aria-label="Cambiar de día">
@@ -192,6 +211,7 @@ async function vistaDia(f, esHoy) {
       h += `</dl>${g.nota ? `<p class="nota">${esc(g.nota)}</p>` : ''}</div>`
     }
     if (lect.origen) h += `<p class="nota">Citas del ${esc(fmtLarga(lect.origen))}, mismo día litúrgico.</p>`
+    if (lect.nota) h += `<p class="nota">${esc(lect.nota)}</p>`
     const ev = evangelioDe(lect)
     if (ev) h += `<a class="boton" href="#/lectio/${f}">Lectio divina con el Evangelio</a>`
     h += `<p class="nota sin-conexion">Sin conexión, lee estas citas en tu Biblia impresa.</p>`
@@ -242,7 +262,7 @@ function tarjetaAhora(principal) {
     ${oficio}
     <div class="botones"><a class="boton" href="${ENLACES.eprex}">Rezar en ePrex</a>
     ${t.noche ? '<a class="boton boton-sec" href="#/examen">Examen de la noche</a>' : ''}</div>
-    <p class="nota">Después: ${esc(t.siguiente.nombre)}, a las ${esc(t.siguiente.desde)}. Puedes cambiar los horarios en Ajustes.</p>
+    <p class="nota">Si se abre Google Play, toca «Abrir». Después: ${esc(t.siguiente.nombre)}, a las ${esc(t.siguiente.desde)}. Puedes cambiar los horarios en Ajustes.</p>
   </section>`
 }
 
@@ -297,14 +317,13 @@ async function vistaOrar() {
 const PASOS_EXAMEN = [
   ['Dar gracias', 'Recuerda con calma lo que has recibido hoy y da gracias a Dios por cada don.'],
   ['Pedir luz', 'Pide al Espíritu Santo la gracia de ver tu día como Dios lo ve, para reconocer tus faltas y apartarte de ellas.'],
-  ['Repasar el día', 'Recorre el día desde que te levantaste: pensamientos, palabras, obras y omisiones. ¿Dónde amaste? ¿Dónde no?'],
+  ['Repasar el día', 'Recorre el día desde que te levantaste, hora por hora: primero tus pensamientos, después tus palabras y después tus obras.'],
   ['Pedir perdón', 'Pide perdón a Dios por tus faltas, confiando en su misericordia.'],
   ['Proponer con su gracia', 'Haz un propósito sencillo para mañana, con la ayuda de su gracia. Termina rezando el Padrenuestro.'],
 ]
 async function vistaExamen() {
   const f = hoy()
   const nota = (await db.leer('notas', 'examen:' + f)) || {}
-  document.body.classList.add('modo-noche')
   return `<header class="cabecera"><h1>Examen de la noche</h1>${sello('tradicion', 'Ejercicios Espirituales, 43')}</header>
   <p class="nota">${esc(fmtLarga(f))}. Avanza a tu ritmo; puede durar de 3 a 7 minutos.</p>
   <ol class="pasos" id="pasos">
@@ -346,13 +365,14 @@ async function vistaLectio(f) {
 // ---------- Vista: cuaderno ----------
 async function vistaCuaderno() {
   const notas = await db.todo('notas')
-  const items = Object.entries(notas).map(([k, v]) => ({ k, tipo: k.split(':')[0], ...v })).sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''))
+  const items = Object.entries(notas).filter(([k, v]) => /^(lectio|examen):\d{4}-\d{2}-\d{2}$/.test(k) && v && /^\d{4}-\d{2}-\d{2}$/.test(v.fecha))
+    .map(([k, v]) => ({ k, tipo: k.split(':')[0], ...v })).sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''))
   return `<header class="cabecera"><h1>Mi cuaderno</h1>${sello('tuyo')}</header>
   ${items.length ? items.map(n => `<article class="tarjeta">
     <div class="tarjeta-cab"><h2>${n.tipo === 'lectio' ? 'Lectio divina' : 'Examen de la noche'}</h2><span class="nota">${esc(fmtLarga(n.fecha))}</span></div>
     ${n.cita ? `<p>${chipCita(n.cita, '#/cuaderno')}</p>` : ''}
     <dl class="ordo">${['frase', 'oracion', 'conversion', 'proposito'].filter(x => n[x]).map(x => `<dt>${esc(ROTULOS_LECTIO[x])}</dt><dd>${esc(n[x])}</dd>`).join('')}</dl>
-    ${n.tipo === 'lectio' ? `<a class="boton-sec" href="#/lectio/${n.fecha}">Abrir</a>` : ''}
+    ${n.tipo === 'lectio' ? `<a class="boton-sec" href="#/lectio/${esc(n.fecha)}">Abrir</a>` : ''}
   </article>`).join('') : '<p class="vacio">Todavía no has escrito nada. Cuando hagas la lectio divina o el examen, lo que anotes aparecerá aquí.</p>'}`
 }
 
@@ -361,7 +381,7 @@ function vistaLeer(params) {
   const cita = params.get('c') || ''
   const a = analizar(sinResponsorio(cita))
   if (!a) return `<p class="vacio">No se reconoce la cita «${esc(cita)}».</p>`
-  document.body.classList.add('modo-lector')
+  estado.lectorInicio = history.length
   return `<div class="lector">
     <div class="lector-barra">
       <button type="button" class="boton-sec" data-accion="volver" aria-label="Volver">‹</button>
@@ -383,7 +403,7 @@ async function vistaAjustes() {
     <fieldset class="opciones"><legend>Tema</legend>
       ${[['sistema', 'Como el teléfono'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(([v, t]) => `<label><input type="radio" name="tema" value="${v}" ${a.tema === v ? 'checked' : ''}> ${t}</label>`).join('')}
     </fieldset>
-    <label class="campo">Tamaño de la letra: <output id="letra-val">${a.letra}%</output><input type="range" id="letra" min="85" max="150" step="5" value="${a.letra}"></label>
+    <label class="campo">Tamaño de la letra: <output id="letra-val">${esc(a.letra)}%</output><input type="range" id="letra" min="85" max="150" step="5" value="${esc(a.letra)}"></label>
   </section>
   <section class="tarjeta"><h2>Horario de oración</h2><p class="nota">Para la tarjeta «Ahora». Hora de Bogotá.</p>
     <div class="horario">${ORDEN_HORAS.map(k => `<label class="campo">${esc(NOMBRES_HORAS[k][0])}<input type="time" data-hora="${k}" value="${esc(a.horario[k])}"></label>`).join('')}</div>
@@ -391,8 +411,8 @@ async function vistaAjustes() {
   </section>
   <section class="tarjeta"><h2>Mi Ordo</h2>
     <p class="nota">Elige en tu teléfono la transcripción del Ordo colombiano en Markdown (.md). La app la lee aquí mismo y no la envía a ningún lugar. Con ella verás las lecturas y los datos oficiales de cada día.</p>
-    ${ordos.length ? `<ul class="lista-ordos">${ordos.map(o => `<li><strong>Ordo ${o.meta.anioLiturgico}</strong>: ${o.meta.dias} días, del ${esc(fmtCorta(o.meta.desde))} al ${esc(fmtCorta(o.meta.hasta))}. <a href="#/diferencias">${o.diferencias.length} diferencias con el cálculo</a> <button type="button" class="boton-texto" data-accion="quitar-ordo" data-anio="${o.meta.anioLiturgico}">Quitar</button></li>`).join('')}</ul>` : '<p>Aún no has importado ningún Ordo.</p>'}
-    <label class="boton">Importar Ordo<input type="file" id="archivo-ordo" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden></label>
+    ${ordos.length ? `<ul class="lista-ordos">${ordos.map(o => `<li><strong>Ordo ${esc(o.meta.anioLiturgico)}</strong>: ${esc(o.meta.dias)} días, del ${esc(fmtCorta(o.meta.desde))} al ${esc(fmtCorta(o.meta.hasta))}. <a href="#/diferencias">${esc(o.diferencias.length)} diferencias con el cálculo</a> <button type="button" class="boton-texto" data-accion="quitar-ordo" data-anio="${esc(o.meta.anioLiturgico)}">Quitar</button></li>`).join('')}</ul>` : '<p>Aún no has importado ningún Ordo.</p>'}
+    <label class="boton boton-archivo">Importar Ordo<input type="file" id="archivo-ordo" class="archivo"></label>
     <p class="nota" id="ordo-estado" aria-live="polite"></p>
   </section>
   <section class="tarjeta"><h2>Copia de seguridad</h2>
@@ -403,7 +423,7 @@ async function vistaAjustes() {
     <button type="button" class="boton" data-accion="copia">Guardar copia</button>
     <div id="copia-lista"></div>
     <hr>
-    <label class="boton-sec">Restaurar una copia<input type="file" id="archivo-copia" accept=".json,application/json" hidden></label>
+    <label class="boton-sec boton-archivo">Restaurar una copia<input type="file" id="archivo-copia" class="archivo"></label>
     <div id="restaurar"></div>
   </section>
   <section class="tarjeta"><h2>Fuentes y privacidad</h2>
@@ -430,7 +450,7 @@ function vistaDiferencias() {
   if (!ordos.length) return '<header class="cabecera"><h1>Diferencias</h1></header><p class="vacio">Importa un Ordo para compararlo con el calendario calculado.</p>'
   return `<header class="cabecera"><h1>Diferencias con el Ordo</h1></header>
   <p class="nota">Días en que tu Ordo y el cálculo de la app no coinciden. Para tu uso, manda el Ordo. Algunas diferencias son erratas del Ordo o de su transcripción. Conviene revisarlas una por una.</p>
-  ${ordos.map(o => `<section class="tarjeta"><h2>Ordo ${o.meta.anioLiturgico}</h2>${o.diferencias.length ? `<ul class="lista-difs">${o.diferencias.map(d => `<li><a href="#/dia/${d.fecha}">${esc(fmtLarga(d.fecha))}</a> · <strong>${esc(d.campo)}</strong><br>Ordo: ${esc(d.ordo)}<br>Cálculo: ${esc(d.calculado)}</li>`).join('')}</ul>` : '<p>Sin diferencias.</p>'}</section>`).join('')}`
+  ${ordos.map(o => `<section class="tarjeta"><h2>Ordo ${esc(o.meta.anioLiturgico)}</h2>${o.diferencias.length ? `<ul class="lista-difs">${o.diferencias.map(d => `<li><a href="#/dia/${esc(d.fecha)}">${esc(fmtLarga(d.fecha))}</a> · <strong>${esc(d.campo)}</strong><br>Ordo: ${esc(d.ordo)}<br>Cálculo: ${esc(d.calculado)}</li>`).join('')}</ul>` : '<p>Sin diferencias.</p>'}</section>`).join('')}`
 }
 
 // ---------- Enrutador ----------
@@ -448,18 +468,23 @@ const RUTAS = [
   [/^#\/diferencias$/, vistaDiferencias, 'ajustes'],
 ]
 async function mostrar() {
+  if (alSalir) { const f = alSalir; alSalir = null; f() }  // guarda lo pendiente de la pantalla anterior
+  const dialogo = $('#dialogo'); if (dialogo.open) dialogo.close()
   const id = ++estado.renderId
   const [ruta, consulta] = (location.hash || '#/hoy').split('?')
   const params = new URLSearchParams(consulta || '')
-  let encontrada = RUTAS.find(([re]) => re.test(ruta))
+  const encontrada = RUTAS.find(([re]) => re.test(ruta))
   if (!encontrada) { location.replace('#/hoy'); return }
   const [re, fn, pestana] = encontrada
-  document.body.classList.remove('modo-noche', 'modo-lector')
   let html
   try { html = await fn(ruta.match(re), params) } catch (e) { console.error(e); html = `<p class="vacio">Algo salió mal al mostrar esta pantalla: ${esc(e.message)}</p>` }
   if (id !== estado.renderId) return
+  document.body.classList.toggle('modo-noche', ruta === '#/examen')
+  document.body.classList.toggle('modo-lector', ruta === '#/leer')
   const main = $('#principal')
   main.innerHTML = html
+  estado.rutaMostrada = location.hash || '#/hoy'
+  estado.diaMostrado = hoy()
   $$('.pestanas a').forEach(a => a.setAttribute('aria-current', a.dataset.pestana === pestana ? 'page' : 'false'))
   $('.pestanas').hidden = pestana === null
   window.scrollTo(0, 0)
@@ -470,28 +495,42 @@ async function mostrar() {
 }
 
 // ---------- Eventos ----------
+let alSalir = null  // función que guarda lo pendiente antes de salir de una pantalla
 function vincular(ruta) {
   if (ruta.startsWith('#/lectio/')) {
     const f = ruta.slice(9)
+    const campos = $$('[data-campo]'), cita = $('#lx-cita'), estadoTexto = $('#lx-estado')
     let t
     const guardarLectio = async () => {
-      const nota = { fecha: f, cita: $('#lx-cita').value.trim(), actualizado: new Date().toISOString() }
-      $$('[data-campo]').forEach(x => { nota[x.dataset.campo] = x.value.trim() })
+      clearTimeout(t)
+      alSalir = null
+      const nota = { fecha: f, cita: cita.value.trim(), actualizado: new Date().toISOString() }
+      campos.forEach(x => { nota[x.dataset.campo] = x.value.trim() })
       const vacia = !['frase', 'oracion', 'conversion', 'proposito'].some(k => nota[k])
       if (vacia) await db.borrar('notas', 'lectio:' + f); else await db.guardar('notas', 'lectio:' + f, nota)
-      $('#lx-estado').textContent = vacia ? 'Lo que escribas se guarda solo en tu teléfono.' : 'Guardado en tu cuaderno.'
+      if (estadoTexto.isConnected) estadoTexto.textContent = vacia ? 'Lo que escribas se guarda solo en tu teléfono.' : 'Guardado en tu cuaderno.'
     }
-    $$('[data-campo], #lx-cita').forEach(x => x.addEventListener('input', () => { clearTimeout(t); t = setTimeout(guardarLectio, 500) }))
+    const programar = () => { clearTimeout(t); t = setTimeout(guardarLectio, 500); alSalir = guardarLectio }
+    campos.concat(cita).forEach(x => x.addEventListener('input', programar))
   }
   if (ruta === '#/ajustes') {
     $$('input[name="tema"]').forEach(x => x.addEventListener('change', () => { estado.ajustes.tema = x.value; guardarAjustes() }))
     const l = $('#letra')
     l.addEventListener('input', () => { $('#letra-val').textContent = l.value + '%'; estado.ajustes.letra = Number(l.value); aplicarApariencia() })
     l.addEventListener('change', guardarAjustes)
-    $$('[data-hora]').forEach(x => x.addEventListener('change', () => { if (x.value) { estado.ajustes.horario[x.dataset.hora] = x.value; guardarAjustes() } }))
-    $('#archivo-ordo').addEventListener('change', e => importarOrdo(e.target.files[0]))
-    $('#archivo-copia').addEventListener('change', e => prepararRestauracion(e.target.files[0]))
+    $$('[data-hora]').forEach(x => x.addEventListener('change', () => { if (/^\d{2}:\d{2}$/.test(x.value)) { estado.ajustes.horario[x.dataset.hora] = x.value; guardarAjustes() } }))
+    $('#archivo-ordo').addEventListener('change', e => { const a = e.target.files[0]; e.target.value = ''; importarOrdo(a) })
+    $('#archivo-copia').addEventListener('change', e => { const a = e.target.files[0]; e.target.value = ''; prepararRestauracion(a) })
   }
+}
+
+// Volver desde el lector: deshace también lo que se haya navegado dentro de la Biblia
+function volverDelLector() {
+  const destino = new URLSearchParams((location.hash.split('?')[1]) || '').get('v') || ''
+  const seguro = /^#\/[\w\/-]*$/.test(destino) ? destino : '#/hoy'
+  const pasos = history.length - (estado.lectorInicio || history.length) + 1
+  if (history.length > 1 && pasos >= 1) history.go(-pasos)
+  else location.replace(seguro)
 }
 
 document.addEventListener('click', async e => {
@@ -499,8 +538,14 @@ document.addEventListener('click', async e => {
   if (!b) return
   const acc = b.dataset.accion
   if (acc === 'ayuda') return mostrarAyuda(b.dataset.texto)
-  if (acc === 'volver') return history.length > 1 ? history.back() : location.assign('#/hoy')
-  if (acc === 'instalar' && estado.instalar) { estado.instalar.prompt(); const r = await estado.instalar.userChoice; if (r.outcome === 'accepted') estado.instalar = null; return mostrar() }
+  if (acc === 'volver') return volverDelLector()
+  if (acc === 'instalar' && estado.instalar) {
+    const ev = estado.instalar
+    estado.instalar = null  // el aviso de instalación solo se puede usar una vez
+    ev.prompt()
+    await ev.userChoice.catch(() => { })
+    return mostrar()
+  }
   if (acc === 'paso-sig' || acc === 'paso-ant') {
     const actual = b.closest('.paso'); const i = Number(actual.dataset.paso) + (acc === 'paso-sig' ? 1 : -1)
     actual.classList.remove('activo'); const sig = $(`.paso[data-paso="${i}"]`); sig.classList.add('activo'); $('h2', sig).setAttribute('tabindex', '-1'); $('h2', sig).focus()
@@ -510,17 +555,24 @@ document.addEventListener('click', async e => {
     const f = hoy(); const prop = $('#ex-proposito').value.trim()
     await db.guardar('registro', 'examen:' + f, { fecha: f, hora: new Date().toISOString() })
     if (prop) await db.guardar('notas', 'examen:' + f, { fecha: f, proposito: prop, actualizado: new Date().toISOString() })
+    else await db.borrar('notas', 'examen:' + f)
     aviso('Examen terminado. Que descanses en paz.')
     return location.assign('#/orar')
   }
   if (acc === 'horario-reset') { estado.ajustes.horario = { ...HORARIO_PREDETERMINADO }; await guardarAjustes(); return mostrar() }
   if (acc === 'quitar-ordo') {
+    if (!/^\d{4}$/.test(b.dataset.anio)) return
     if (!confirm(`¿Quitar el Ordo ${b.dataset.anio} de la app? Tu archivo original no se borra.`)) return
     await db.borrar('ordo', 'anio:' + b.dataset.anio); delete estado.ordos[b.dataset.anio]; return mostrar()
   }
   if (acc === 'copia') return guardarCopia().catch(err => aviso('No se pudo guardar la copia: ' + err.message))
   if (acc === 'restaurar') return restaurarCopia()
 })
+
+// Tocar la pestaña de la pantalla que ya está abierta la actualiza (por ejemplo, Hoy)
+$$('.pestanas a').forEach(a => a.addEventListener('click', () => { if (a.getAttribute('href') === location.hash) mostrar() }))
+// El enlace «Ir al contenido» no debe cambiar de pantalla
+$('.saltar').addEventListener('click', e => { e.preventDefault(); $('#principal').focus() })
 
 // ---------- Importar Ordo ----------
 async function importarOrdo(archivo) {
@@ -537,7 +589,7 @@ async function importarOrdo(archivo) {
     await db.pedirPersistencia()
     aviso(`Ordo ${o.meta.anioLiturgico} importado: ${o.meta.dias} días.`)
     mostrar()
-  } catch (e) { st.textContent = 'No se pudo leer el Ordo: ' + e.message }
+  } catch (e) { if (st.isConnected) st.textContent = 'No se pudo leer el Ordo: ' + e.message }
 }
 
 // ---------- Copia de seguridad ----------
@@ -548,14 +600,16 @@ async function guardarCopia() {
   const datos = { ajustes: await db.todo('ajustes'), notas: await db.todo('notas'), registro: await db.todo('registro') }
   if ($('#incluir-ordo').checked) datos.ordo = await db.todo('ordo')
   const texto = await empaquetar(datos, f1 || null)
-  const nombre = `orar-y-amar-copia-${hoy()}${f1 ? '-protegida' : ''}.json`
+  const base = `orar-y-amar-copia-${hoy()}${f1 ? '-protegida' : ''}`
   const blob = new Blob([texto], { type: 'application/json' })
-  const archivo = new File([blob], nombre, { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const puedeCompartir = navigator.canShare && navigator.canShare({ files: [archivo] })
+  // Android solo comparte algunos tipos de archivo: la copia se envía como texto (el contenido es el mismo)
+  const archivo = new File([texto], base + '.txt', { type: 'text/plain' })
+  if (guardarCopia.url) URL.revokeObjectURL(guardarCopia.url)
+  const url = guardarCopia.url = URL.createObjectURL(blob)
+  const puedeCompartir = !!(navigator.canShare && navigator.canShare({ files: [archivo] }))
   $('#copia-lista').innerHTML = `<p>Copia lista (${Math.max(1, Math.round(blob.size / 1024))} KB)${f1 ? ', protegida con tu frase' : ''}.</p>
-    <div class="botones"><a class="boton" href="${url}" download="${esc(nombre)}">Descargar</a>${puedeCompartir ? '<button type="button" class="boton-sec" id="compartir-copia">Enviar a…</button>' : ''}</div>`
-  if (puedeCompartir) $('#compartir-copia').onclick = () => navigator.share({ files: [archivo], title: 'Copia de ' + APP.nombre }).catch(() => { })
+    <div class="botones"><a class="boton" href="${url}" download="${esc(base)}.json">Descargar</a>${puedeCompartir ? '<button type="button" class="boton-sec" id="compartir-copia">Enviar a…</button>' : ''}</div>`
+  if (puedeCompartir) $('#compartir-copia').onclick = () => navigator.share({ files: [archivo], title: 'Copia de ' + APP.nombre }).catch(err => { if (err.name !== 'AbortError') aviso('No se pudo enviar: descárgala y compártela desde Archivos.') })
   $('#frase1').value = $('#frase2').value = ''
 }
 let copiaPendiente = null
@@ -564,44 +618,100 @@ async function prepararRestauracion(archivo) {
   const zona = $('#restaurar')
   try {
     copiaPendiente = leerCabecera(await archivo.text())
-    zona.innerHTML = `<p>Copia del ${esc(fmtLarga(copiaPendiente.creado.slice(0, 10)))}${copiaPendiente.cifrado ? ', protegida con frase' : ''}. Restaurarla reemplaza los datos actuales de la app.</p>
+    const creado = /^\d{4}-\d{2}-\d{2}/.test(copiaPendiente.creado || '') ? fmtLarga(copiaPendiente.creado.slice(0, 10)) : 'fecha desconocida'
+    zona.innerHTML = `<p>Copia del ${esc(creado)}${copiaPendiente.cifrado ? ', protegida con frase' : ''}. Restaurarla reemplaza los datos actuales de la app.</p>
       ${copiaPendiente.cifrado ? '<label class="campo">Frase de la copia<input type="password" id="frase-restaurar" autocomplete="current-password"></label>' : ''}
       <button type="button" class="boton" data-accion="restaurar">Restaurar</button>`
   } catch (e) { zona.innerHTML = `<p>${esc(e.message)}</p>` }
 }
+// Deja solo datos con la forma esperada (una copia puede venir modificada)
+function limpiarCopia(datos) {
+  if (!datos || typeof datos !== 'object') throw new Error('La copia no tiene datos válidos.')
+  const r = {}
+  if (datos.ajustes && typeof datos.ajustes === 'object') r.ajustes = { principal: datos.ajustes.principal }
+  const texto = v => typeof v === 'string' ? v.slice(0, 20000) : undefined
+  if (datos.notas && typeof datos.notas === 'object') {
+    r.notas = {}
+    for (const [k, v] of Object.entries(datos.notas)) {
+      if (!/^(lectio|examen):\d{4}-\d{2}-\d{2}$/.test(k) || !v || typeof v !== 'object') continue
+      r.notas[k] = { fecha: k.split(':')[1], actualizado: texto(v.actualizado) }
+      for (const c of ['cita', 'frase', 'oracion', 'conversion', 'proposito']) if (texto(v[c])) r.notas[k][c] = texto(v[c])
+    }
+  }
+  if (datos.registro && typeof datos.registro === 'object') {
+    r.registro = {}
+    for (const [k, v] of Object.entries(datos.registro)) if (/^examen:\d{4}-\d{2}-\d{2}$/.test(k)) r.registro[k] = { fecha: k.split(':')[1], hora: texto(v && v.hora) }
+  }
+  if (datos.ordo && typeof datos.ordo === 'object') {
+    r.ordo = {}
+    for (const [k, v] of Object.entries(datos.ordo)) if (/^anio:\d{4}$/.test(k) && ordoValido(v)) r.ordo[k] = v
+  }
+  return r
+}
 async function restaurarCopia() {
   if (!copiaPendiente) return
+  let st = $('#restaurar-estado')
+  if (!st) { $('#restaurar').insertAdjacentHTML('beforeend', '<p class="nota" id="restaurar-estado" aria-live="polite"></p>'); st = $('#restaurar-estado') }
+  st.textContent = 'Comprobando la copia…'
   try {
-    const datos = await desempaquetar(copiaPendiente, ($('#frase-restaurar') || {}).value)
+    const datos = limpiarCopia(await desempaquetar(copiaPendiente, ($('#frase-restaurar') || {}).value))
     for (const almacen of db.ALMACENES) if (datos[almacen]) await db.guardarVarios(almacen, datos[almacen], true)
     copiaPendiente = null
     await cargarEstado()
     aviso('Copia restaurada.')
     mostrar()
-  } catch (e) { $('#restaurar').insertAdjacentHTML('beforeend', `<p>${esc(e.message)}</p>`) }
+  } catch (e) { if (st.isConnected) st.textContent = e.message }
 }
 
+// ---------- Mantener «Hoy» al día ----------
+// Una app instalada se reanuda sin recargarse: al volver a ella se actualiza el día y la Hora que toca
+function refrescar() {
+  if (document.visibilityState !== 'visible') return
+  const ruta = location.hash || '#/hoy'
+  if (ruta === '#/hoy' && estado.diaMostrado !== hoy()) return mostrar()
+  const tarjeta = $('.tarjeta-ahora')
+  if (ruta === '#/hoy' && tarjeta && !tarjeta.contains(document.activeElement)) {
+    const f = hoy(); const o = ordoDeFecha(f)
+    const principal = o ? (o.entradas.find(e => !e.vigilia) || o.entradas[0]) : null
+    tarjeta.outerHTML = tarjetaAhora(principal)
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && alSalir) { const f = alSalir; alSalir = null; f() }
+  else refrescar()
+})
+setInterval(refrescar, 60000)
+
 // ---------- Inicio ----------
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); estado.instalar = e })
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); estado.instalar = e
+  if (['#/hoy', '#/ajustes', ''].includes(location.hash)) mostrar()
+})
 window.addEventListener('appinstalled', () => { estado.instalar = null })
 window.addEventListener('hashchange', mostrar)
 window.addEventListener('online', () => document.body.classList.remove('sin-red'))
 window.addEventListener('offline', () => document.body.classList.add('sin-red'))
 if (!navigator.onLine) document.body.classList.add('sin-red')
 
+function ofrecerActualizacion() {
+  const w = estado.nuevaVersion
+  if (w) aviso('Hay una versión nueva de la app.', { texto: 'Actualizar', fn: () => { estado.pidioActualizar = true; w.postMessage('activar') } })
+}
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').then(reg => {
-    const ofrecer = w => aviso('Hay una versión nueva de la app.', { texto: 'Actualizar', fn: () => w.postMessage('activar') })
-    if (reg.waiting && navigator.serviceWorker.controller) ofrecer(reg.waiting)
+    const nueva = w => { estado.nuevaVersion = w; ofrecerActualizacion() }
+    if (reg.waiting && navigator.serviceWorker.controller) nueva(reg.waiting)
     reg.addEventListener('updatefound', () => {
       const w = reg.installing
-      w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) ofrecer(w) })
+      w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) nueva(w) })
     })
   }).catch(() => { })
-  // Solo se recarga al cambiar de versión, no la primera vez que se instala
+  // Se recarga al cambiar de versión (no la primera vez que se instala la app)
   const habiaVersion = !!navigator.serviceWorker.controller
   let recargando = false
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (habiaVersion && !recargando) { recargando = true; location.reload() } })
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if ((habiaVersion || estado.pidioActualizar) && !recargando) { recargando = true; location.reload() }
+  })
 }
 
 cargarEstado().catch(() => { }).then(mostrar)
